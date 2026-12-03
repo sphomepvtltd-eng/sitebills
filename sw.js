@@ -1,4 +1,4 @@
-const CACHE = "sitebills-v3";
+const CACHE = "sitebills-v4";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
