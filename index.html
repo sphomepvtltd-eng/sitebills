@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a33">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Site Bills</title>
+<style>
+:root{--ink:#1f2a33;--paper:#f3f2ee;--card:#fff;--hat:#f2b705;--brick:#b3321f;--line:#d9d6cc;--mute:#6a7078}
+@media (prefers-color-scheme:dark){:root{--ink:#eceae3;--paper:#161c21;--card:#222a31;--line:#38424b;--mute:#9aa3ab}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans Sinhala","Iskoola Pota",sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+header{background:#1f2a33;color:#fff;padding:14px 16px;border-bottom:5px solid var(--hat);display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:19px;margin:0;font-weight:800}header small{color:#c9ced3}
+#dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:5px}#dot.live{background:#3ecf7a}
+main{max-width:640px;margin:0 auto;padding:14px}
+section{display:none}section.on{display:block}
+label{display:block;font-weight:650;font-size:14px;margin:12px 0 4px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:12px;border:2px solid var(--line);border-radius:6px;background:var(--card)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--hat);outline-offset:1px}
+button{cursor:pointer;border:0;border-radius:6px;padding:12px 16px;font-weight:700;background:var(--ink);color:var(--paper)}
+button.pri{background:var(--hat);color:#1f2a33}button.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+button.danger{background:var(--brick);color:#fff}button:disabled{opacity:.5}
+button.on{background:var(--hat);color:#1f2a33;border-color:var(--hat)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin:10px 0}
+.photo{height:170px;border:2px dashed var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--card);overflow:hidden;color:var(--mute);margin:8px 0}
+.photo img{width:100%;height:100%;object-fit:contain}
+.mic{width:84px;height:84px;border-radius:50%;background:var(--brick);color:#fff;font-size:34px;padding:0;display:block;margin:10px auto}
+.mic.rec{animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.mic.rec{animation:none;outline:4px solid var(--hat)}}
+.bill{display:flex;gap:10px;align-items:center;cursor:pointer}
+.bill .th{width:58px;height:58px;border-radius:4px;background:var(--line);object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.bill b{display:block}.bill span{color:var(--mute);font-size:13px}.amt{margin-left:auto;font-weight:800;white-space:nowrap}
+.total{background:#1f2a33;color:#fff;border-left:8px solid var(--hat);padding:14px;border-radius:6px;margin:10px 0}.total b{font-size:28px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right;white-space:nowrap}
+h2{font-size:17px;margin:18px 0 6px}
+.msg{padding:10px;border-radius:6px;margin:10px 0;font-weight:600}.msg.err{background:#f6d9d4;color:#7a1d10}.msg.ok{background:#d6ecde;color:#1c5a35}
+.empty{text-align:center;color:var(--mute);padding:28px 8px}
+.ai{font-size:13px;color:var(--mute);min-height:20px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#1f2a33;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border-radius:0;background:transparent;color:#c9ced3;padding:16px 4px;border-top:4px solid transparent}
+nav button[aria-selected=true]{color:#fff;border-top-color:var(--hat)}
+dialog{border:0;border-radius:8px;padding:14px;width:min(94vw,560px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}dialog img{width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:4px}
+#login{max-width:420px;margin:0 auto;padding:24px 16px}
+#app{display:none}
+#report{display:none}
+@media print{body>*:not(#report){display:none!important}#report{display:block;color:#000;background:#fff}
+#report .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#report .grid div{break-inside:avoid;border:1px solid #999;padding:4px;font-size:10px}
+#report .grid img{width:100%;height:130px;object-fit:contain}#report table{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="login">
+ <h1>Site Bills</h1>
+ <p>Oyage nama ekai PIN ekai danna. PIN eka owner kenek denawa.</p>
+ <label for="lName">Name</label><input id="lName" maxlength="40" autocomplete="name">
+ <label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" autocomplete="current-password">
+ <div id="lErr" role="alert"></div>
+ <button class="pri" id="lGo" style="width:100%;margin-top:14px">Sign in</button>
+</div>
+
+<div id="app">
+<header><h1>Site Bills</h1><small><span id="dot"></span><span id="who"></span></small></header>
+<main>
+ <div id="msg" role="status" aria-live="polite"></div>
+
+ <section id="v-add" class="on">
+  <div class="row"><button type="button" id="mPhoto" class="on">Photo</button><button type="button" id="mVoice" class="ghost">Voice (සිංහල)</button></div>
+
+  <div id="pPhoto">
+   <div class="photo" id="prev">Bill photo eka add karanna</div>
+   <div class="row"><button type="button" class="pri" id="btnCam">Take photo</button><button type="button" class="ghost" id="btnGal">Gallery</button></div>
+   <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+   <input type="file" id="fGal" accept="image/*" hidden>
+  </div>
+
+  <div id="pVoice" style="display:none">
+   <button type="button" class="mic" id="mic" aria-label="Start or stop recording">&#127908;</button>
+   <label for="tx">Kiyapu eka (edit karanna puluwan)</label>
+   <textarea id="tx" rows="3" placeholder="සිමෙන්ති බෑග් 20ක් ගත්තා, රුපියල් 38,000යි, කුස්සියේ වැඩට"></textarea>
+   <button type="button" class="ghost" id="reparse" style="margin-top:6px;width:100%">Fill fields from text</button>
+  </div>
+  <div class="ai" id="ai" role="status"></div>
+
+  <label for="amount">Total amount (Rs.)</label>
+  <input id="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+  <div class="row">
+   <div><label for="date">Date</label><input id="date" type="date"></div>
+   <div><label for="shop">Shop</label><input id="shop" maxlength="60"></div>
+  </div>
+  <label for="site">Site</label>
+  <div class="row"><select id="site"></select><button type="button" class="ghost" id="addSite" style="flex:0 0 auto;display:none">+ Site</button></div>
+  <label for="room">Room / area</label>
+  <input id="room" list="rooms" maxlength="40" placeholder="Kitchen, Bathroom, Roof...">
+  <datalist id="rooms"></datalist>
+  <label for="cat">Category</label><select id="cat"></select>
+  <label for="note">Note</label><input id="note" maxlength="200">
+  <button type="button" class="pri" id="save" style="width:100%;margin-top:16px">Save bill</button>
+ </section>
+
+ <section id="v-list">
+  <div class="row"><input id="lMonth" type="month" aria-label="Month"><select id="lSite" aria-label="Site"></select></div>
+  <div id="list"></div>
+ </section>
+
+ <section id="v-sum">
+  <div class="row"><input id="sMonth" type="month" aria-label="Month"><select id="sSite" aria-label="Site"></select></div>
+  <div id="sum"></div>
+  <button type="button" class="pri" id="pdf" style="width:100%;margin-top:12px">Save PDF report</button>
+  <button type="button" class="ghost" id="logout" style="width:100%;margin-top:12px">Sign out</button>
+ </section>
+</main>
+
+<div id="report" aria-hidden="true"></div>
+<dialog id="dlg"><div id="dBody"></div>
+ <div class="row" style="margin-top:10px"><button type="button" class="danger" id="dDel">Delete</button><button type="button" class="ghost" id="dClose">Close</button></div>
+</dialog>
+<nav role="tablist" aria-label="Sections">
+ <button role="tab" data-v="add" aria-selected="true">Add bill</button>
+ <button role="tab" data-v="list" aria-selected="false">Live bills</button>
+ <button role="tab" data-v="sum" aria-selected="false">Summary</button>
+</nav>
+</div>
+
+<script>
+"use strict";
+/* Paste your deployed Apps Script web app URL (ends with /exec) here: */
+const API_URL = "https://script.google.com/macros/s/AKfycbxO9ZG4w9WrsOQpqdoC74c1KFlgaD6m1YdJyiuDW5L1symgYmjbujAdDDR1rxG9hX6g/exec";
+const POLL_MS = 20000;
+const CATS = ["Cement / Sand / Bricks","Steel","Timber","Electrical","Plumbing","Tiles / Paint","Hardware","Labour","Transport","Other"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => "Rs. " + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const thumb = (id, w) => "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + w;
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+let user = ls.get("user"), role = "user", bills = [], sites = [], ver = "", photo = "", openId = null, busy = false, pollT = null, cid = "";
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2, 12) + "0000000000");
+
+/* ---------- api ---------- */
+async function api(action, data) {
+  if (/PASTE_DEPLOYMENT_ID/.test(API_URL)) throw new Error("index.html eke API_URL eka set karala na");
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, signal: ctl.signal,
+      body: JSON.stringify(Object.assign({action: action, name: user && user.name, pin: user && user.pin}, data || {}))});
+    const j = await res.json();
+    if (!j.ok) { if (j.error === "auth") { signOut("PIN eka waradi"); } throw new Error(j.error === "auth" ? "PIN eka waradi" : (j.error || "Error")); }
+    return j;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("Server eka respond karanne na");
+    if (e instanceof TypeError) throw new Error("Internet connection eka check karanna");
+    throw e;
+  } finally { clearTimeout(t); }
+}
+let msgT;
+function flash(text, err) {
+  $("#msg").innerHTML = '<div class="msg ' + (err ? "err" : "ok") + '">' + esc(text) + "</div>";
+  clearTimeout(msgT); msgT = setTimeout(() => { $("#msg").innerHTML = ""; }, 5000);
+}
+
+/* ---------- auth ---------- */
+async function signIn() {
+  const name = $("#lName").value.trim().slice(0, 40), pin = $("#lPin").value.trim();
+  if (!name || !pin) { $("#lErr").innerHTML = '<div class="msg err">Name ekai PIN ekai danna</div>'; return; }
+  $("#lGo").disabled = true; user = {name: name, pin: pin};
+  try { const j = await api("login"); role = j.role; ls.set("user", user); startApp(); }
+  catch (e) { user = null; $("#lErr").innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; }
+  finally { $("#lGo").disabled = false; }
+}
+function signOut(why) {
+  ls.del("user"); user = null; clearInterval(pollT); ver = "";
+  $("#app").style.display = "none"; $("#login").style.display = "block";
+  $("#lErr").innerHTML = why ? '<div class="msg err">' + esc(why) + "</div>" : "";
+}
+function startApp() {
+  $("#login").style.display = "none"; $("#app").style.display = "block"; $("#who").textContent = user.name;
+  $("#addSite").style.display = role === "admin" ? "" : "none";
+  resetForm(); refresh(true);
+  clearInterval(pollT); pollT = setInterval(() => { if (!document.hidden) refresh(false); }, POLL_MS);
+}
+
+/* ---------- live data ---------- */
+async function refresh(force) {
+  if (!user || busy) return;
+  busy = true;
+  try {
+    const j = await api("list", {v: force ? "" : ver});
+    $("#dot").className = "live";
+    if (!j.same) { ver = j.v; bills = j.bills || []; sites = j.sites || []; role = j.role || role; fillSites(); renderList(); renderSum(); }
+  } catch (e) { $("#dot").className = ""; if (force) flash(e.message, true); }
+  finally { busy = false; }
+}
+function fillSites() {
+  const opts = sites.map(s => "<option>" + esc(s) + "</option>").join("");
+  const cur = $("#site").value;
+  $("#site").innerHTML = opts || "<option value=''>Site ekak add karanna</option>";
+  if (cur && sites.includes(cur)) $("#site").value = cur;
+  const all = '<option value="">All sites</option>' + opts, a = $("#lSite").value, b = $("#sSite").value;
+  $("#lSite").innerHTML = all; $("#sSite").innerHTML = all;
+  if (sites.includes(a)) $("#lSite").value = a; if (sites.includes(b)) $("#sSite").value = b;
+  $("#rooms").innerHTML = [...new Set(bills.map(x => x.room).filter(Boolean))].map(r => '<option value="' + esc(r) + '">').join("");
+}
+function show(v) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- photo ---------- */
+function compress(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.65));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Photo eka read karanna beri una")); };
+    img.src = url;
+  });
+}
+async function onPhoto(e) {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { photo = await compress(f); $("#prev").innerHTML = '<img alt="Bill photo" src="' + photo + '">'; await aiFill(photo, ""); }
+  catch (err) { flash(err.message, true); }
+}
+
+/* ---------- AI fill ---------- */
+async function aiFill(image, text) {
+  $("#ai").textContent = "Claude bill eka kiyawanawa...";
+  try {
+    const j = await api("parse", {image: image || "", text: text || ""}), r = j.result;
+    if (r.amount) $("#amount").value = r.amount;
+    if (r.shop && !$("#shop").value) $("#shop").value = r.shop;
+    if (r.site && sites.includes(r.site)) $("#site").value = r.site;
+    if (r.room) $("#room").value = r.room;
+    if (r.cat) $("#cat").value = r.cat;
+    if (r.note) $("#note").value = r.note;
+    $("#ai").textContent = r.amount ? "Auto fill una. Save karanna kalin check karanna." : "Amount eka hamba una na. Amount eka type karanna.";
+  } catch (e) { $("#ai").textContent = "Auto fill wuna na (" + e.message + "). Manual danna."; }
+}
+
+/* ---------- voice (Sinhala) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recOn = false, finalTx = "";
+function toggleMic() {
+  if (!SR) return flash("Me browser eke voice support nea. Chrome use karanna.", true);
+  if (recOn && rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = "si-LK"; rec.interimResults = true; rec.continuous = false; finalTx = $("#tx").value ? $("#tx").value + " " : "";
+  rec.onstart = () => { recOn = true; $("#mic").classList.add("rec"); $("#ai").textContent = "Listening... kiyanna. Pause ekak unama nawathinawa, aye mic eka thattuwoth thawa ekathu wenawa."; };
+  rec.onresult = ev => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTx += t + " "; else interim += t; }
+    $("#tx").value = (finalTx + interim).trim();
+  };
+  rec.onerror = ev => { $("#ai").textContent = ev.error === "not-allowed" ? "Microphone permission denawa" : ev.error === "no-speech" ? "Kisima ahenna na. Aye try karanna." : "Voice error: " + ev.error; };
+  rec.onend = () => { recOn = false; $("#mic").classList.remove("rec"); const t = $("#tx").value.trim(); if (t) aiFill("", t); };
+  try { rec.start(); } catch (e) { flash("Mic eka start karanna beri una", true); }
+}
+function mode(m) {
+  $("#pPhoto").style.display = m === "photo" ? "" : "none"; $("#pVoice").style.display = m === "voice" ? "" : "none";
+  $("#mPhoto").className = m === "photo" ? "on" : "ghost"; $("#mVoice").className = m === "voice" ? "on" : "ghost";
+  if (recOn && rec) rec.stop();
+}
+
+/* ---------- save ---------- */
+function resetForm() {
+  photo = ""; cid = newId(); $("#prev").textContent = "Bill photo eka add karanna"; $("#tx").value = ""; $("#ai").textContent = "";
+  ["amount","shop","room","note"].forEach(i => { $("#" + i).value = ""; }); $("#date").value = today(); $("#cat").selectedIndex = 0;
+}
+async function saveBill() {
+  const amount = parseFloat($("#amount").value);
+  if (!isFinite(amount) || amount <= 0) return flash("Amount eka correct ekak danna", true);
+  if (!$("#site").value) return flash("Site ekak select karanna", true);
+  if (!photo && !$("#tx").value.trim() && !$("#note").value.trim()) return flash("Photo ekak, voice ekak ho note ekak danna", true);
+  $("#save").disabled = true; $("#save").textContent = "Saving...";
+  try {
+    await api("add", {photo: photo, bill: {cid: cid, date: $("#date").value || today(), amount: amount, shop: $("#shop").value.trim(), site: $("#site").value,
+      room: $("#room").value.trim() || "General", cat: $("#cat").value, note: $("#note").value.trim(), transcript: $("#tx").value.trim()}});
+    resetForm(); flash("Bill saved: " + fmt(amount)); await refresh(true); show("list");
+  } catch (e) { flash("Save wuna na: " + e.message + ". Form eka thiyenawa, aye try karanna.", true); }
+  finally { $("#save").disabled = false; $("#save").textContent = "Save bill"; }
+}
+
+/* ---------- list ---------- */
+function filtered(month, site) { return bills.filter(b => (!month || b.date.startsWith(month)) && (!site || b.site === site)); }
+function ago(ts) {
+  const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000);
+  if (!isFinite(m) || m < 0) return ""; if (m < 1) return "now"; if (m < 60) return m + " min ago"; if (m < 1440) return Math.round(m / 60) + " hr ago"; return Math.round(m / 1440) + " d ago";
+}
+function renderList() {
+  const rows = filtered($("#lMonth").value, $("#lSite").value);
+  if (!rows.length) { $("#list").innerHTML = '<div class="empty">Me month ekata bills nea. "Add bill" eken aluth ekak danna.</div>'; return; }
+  $("#list").innerHTML = rows.map(b => '<div class="card bill" tabindex="0" role="button" data-id="' + esc(b.id) + '">' +
+    (b.photoId ? '<img class="th" loading="lazy" alt="" src="' + thumb(b.photoId, 160) + '">' : '<div class="th" aria-hidden="true">&#127908;</div>') +
+    "<div><b>" + esc(b.shop || b.note || "Bill") + "</b><span>" + esc(b.site) + " / " + esc(b.room) + "<br>" + esc(b.by) + " | " + esc(b.date) + " | " + esc(ago(b.ts)) +
+    '</span></div><div class="amt">' + fmt(b.amount) + "</div></div>").join("");
+}
+function openBill(id) {
+  const b = bills.find(x => x.id === id); if (!b) return; openId = id;
+  $("#dBody").innerHTML = (b.photoId ? '<img alt="Bill photo" src="' + thumb(b.photoId, 900) + '">' : "") + "<h2>" + esc(b.shop || "Bill") + " - " + fmt(b.amount) + "</h2><p>" +
+    esc(b.site) + " / " + esc(b.room) + "<br>" + esc(b.date) + " | " + esc(b.cat) + (b.note ? "<br>" + esc(b.note) : "") + (b.transcript ? "<br><i>" + esc(b.transcript) + "</i>" : "") + "<br>By: " + esc(b.by) + "</p>";
+  $("#dDel").style.display = (role === "admin" || b.by === user.name) ? "" : "none";
+  if (!$("#dlg").open) $("#dlg").showModal();
+}
+async function deleteBill() {
+  if (!openId || !confirm("Me bill eka delete karanna ona da?")) return;
+  try { await api("delete", {id: openId}); $("#dlg").close(); flash("Deleted"); await refresh(true); } catch (e) { flash(e.message, true); }
+}
+
+/* ---------- summary & report ---------- */
+function groupSum(rows, fn) { const m = new Map(); rows.forEach(b => m.set(fn(b), (m.get(fn(b)) || 0) + b.amount)); return [...m.entries()].sort((a, b) => b[1] - a[1]); }
+const tbl = (t, p) => p.length ? "<h2>" + esc(t) + "</h2><table>" + p.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + fmt(v) + "</td></tr>").join("") + "</table>" : "";
+function summaryHtml(rows, plain) {
+  const total = rows.reduce((s, b) => s + b.amount, 0);
+  return (plain ? '<div style="border:2px solid #000;padding:8px;margin:8px 0">' : '<div class="total">') + "Total (" + rows.length + " bills)<b>" + fmt(total) + "</b></div>" +
+    tbl("By site", groupSum(rows, b => b.site)) + tbl("By room / area", groupSum(rows, b => b.site + " / " + b.room)) + tbl("By category", groupSum(rows, b => b.cat));
+}
+function renderSum() { const rows = filtered($("#sMonth").value, $("#sSite").value); $("#sum").innerHTML = rows.length ? summaryHtml(rows, false) : '<div class="empty">Me month ekata bills nea.</div>'; }
+function printReport() {
+  const month = $("#sMonth").value, site = $("#sSite").value, rows = filtered(month, site).slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) return flash("Report ekata bills nea", true);
+  $("#report").innerHTML = "<h1>Expense report - " + esc(month || "All") + "</h1><div>" + esc(site || "All sites") + " | Prepared by " + esc(user.name) + "</div>" + summaryHtml(rows, true) +
+    "<h2>Bills</h2><table><tr><th>Date</th><th>Details</th><th>Amount</th></tr>" +
+    rows.map(b => "<tr><td>" + esc(b.date) + "</td><td>" + esc((b.shop || b.note || "-") + " | " + b.site + " / " + b.room + " | " + b.by) + "</td><td>" + fmt(b.amount) + "</td></tr>").join("") + "</table>" +
+    '<div class="grid">' + rows.filter(b => b.photoId).map(b => '<div><img alt="" src="' + thumb(b.photoId, 500) + '">' + esc(b.date + " " + fmt(b.amount)) + "</div>").join("") + "</div>";
+  const imgs = [...$("#report").querySelectorAll("img")];
+  flash("Report eka hadanawa, photos load wenakan inna...");
+  const loaded = Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
+  Promise.race([loaded, new Promise(r => setTimeout(r, 15000))]).then(() => window.print());
+}
+
+/* ---------- init ---------- */
+function init() {
+  $("#cat").innerHTML = CATS.map(c => "<option>" + esc(c) + "</option>").join("");
+  const m = today().slice(0, 7); $("#lMonth").value = m; $("#sMonth").value = m;
+  $("#lGo").onclick = signIn; $("#lPin").addEventListener("keydown", e => { if (e.key === "Enter") signIn(); });
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+  $("#mPhoto").onclick = () => mode("photo"); $("#mVoice").onclick = () => mode("voice"); $("#mic").onclick = toggleMic;
+  $("#reparse").onclick = () => { const t = $("#tx").value.trim(); if (t) aiFill("", t); else flash("Mulinma voice ekak ho text ekak danna", true); };
+  $("#btnCam").onclick = () => $("#fCam").click(); $("#btnGal").onclick = () => $("#fGal").click(); $("#fCam").onchange = onPhoto; $("#fGal").onchange = onPhoto;
+  $("#save").onclick = saveBill;
+  $("#addSite").onclick = async () => {
+    const n = (prompt("Aluth site eke nama:") || "").trim().slice(0, 40); if (!n) return;
+    try { await api("addSite", {site: n}); await refresh(true); $("#site").value = n; } catch (e) { flash(e.message, true); }
+  };
+  ["lMonth","lSite"].forEach(i => $("#" + i).addEventListener("change", renderList));
+  ["sMonth","sSite"].forEach(i => $("#" + i).addEventListener("change", renderSum));
+  $("#list").addEventListener("click", e => { const c = e.target.closest("[data-id]"); if (c) openBill(c.dataset.id); });
+  $("#list").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const c = e.target.closest("[data-id]"); if (c) { e.preventDefault(); openBill(c.dataset.id); } } });
+  $("#dDel").onclick = deleteBill; $("#dClose").onclick = () => $("#dlg").close();
+  $("#pdf").onclick = printReport; $("#logout").onclick = () => signOut("");
+  window.addEventListener("afterprint", () => { $("#report").innerHTML = ""; });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && user) refresh(false); });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (user && user.name && user.pin) { api("login").then(j => { role = j.role; startApp(); }).catch(e => signOut(e.message)); }
+}
+init();
+</script>
+</body>
+</html>
